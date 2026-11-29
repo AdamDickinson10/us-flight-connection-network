@@ -4,6 +4,8 @@ A lightweight D3/SVG atlas of domestic scheduled passenger connections. No build
 
 The included release covers **September 2025–August 2026**, the latest released complete 12-month window discovered from BTS on November 26, 2026. It displays **500 airports and 4,256 recurring connections**. These are actual BTS statistics, not sample data.
 
+<p align="center"><img src="screenshot.jpg" alt="US Flight Connection Network web application showing Chicago O’Hare and its domestic connections" width="100%"></p>
+
 ## Run locally
 
 Open `US-Flight-Network.code-workspace` in VS Code. In its terminal:
@@ -56,7 +58,7 @@ The pipeline checks 12-month coverage, duplicates, coordinate validity, conserva
 
 ## GitHub Pages
 
-Create a GitHub repository and commit the project files; `.gitignore` excludes raw downloads, caches, environments and exports. In the repository's Settings → Pages, deploy from your main branch's root directory. All paths are relative, so project subpaths work. `.nojekyll` is supplied. No build command, secrets or server hosting are required. This project has not been published automatically.
+The public site is deployed from the `main` branch root at [adamdickinson10.github.io/us-flight-connection-network](https://adamdickinson10.github.io/us-flight-connection-network/). `.gitignore` excludes raw downloads, caches, environments and exports. All paths are relative, so the project works from a GitHub Pages subpath. `.nojekyll` is supplied. No build command, secrets or server hosting are required.
 
 ## Image export
 
