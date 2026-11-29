@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the United States domestic passenger flight network using official BTS aviation statistics.">
+  <title>US Flight Connection Network — A domestic aviation atlas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231b4168'/%3E%3Cpath d='M6 19L26 9 18 26 15 18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=20261128-1133">
+  <script defer src="vendor/d3.v7.min.js"></script>
+  <script defer src="vendor/topojson-client.min.js"></script>
+  <script defer src="projections.js"></script>
+  <script defer src="map.js?v=20261128-1129"></script>
+</head>
+<body>
+  <main>
+    <aside class="sidebar" aria-label="Explore airports">
+      <label class="eyebrow" for="airport-search">Find an airport</label>
+      <div class="search-area">
+        <div class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="airport-search" type="search" placeholder="City, state, airport or IATA" autocomplete="off" aria-controls="search-results"></div>
+        <div id="search-results" aria-live="polite" hidden></div>
+      </div>
+      <div id="airport-panel"><span class="eyebrow">Explore the network</span><h2>Every airport.<br>A new connection.</h2><p class="intro">Select an airport to reveal its nonstop connections across the United States.</p><div class="loading-note" role="status">Preparing the atlas…</div></div>
+    </aside>
+    <section class="map-panel" aria-label="Interactive flight network">
+      <header class="masthead">
+        <div class="brand"><div><h1>US Flight Connection Network</h1><p>A Domestic Aviation Atlas</p></div></div>
+        <div class="header-actions"><button class="text-button" id="about-button">About the data</button><div class="export-menu"><button class="outline-button" id="export-button" aria-haspopup="menu" aria-expanded="false" aria-controls="export-options" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Export</button><div class="export-options" id="export-options" role="menu" hidden><button type="button" role="menuitem" data-export-format="jpeg">JPEG (.jpg)</button><button type="button" role="menuitem" data-export-format="png">PNG (.png)</button><button type="button" role="menuitem" data-export-format="webp">WebP (.webp)</button></div></div></div>
+      </header>
+      <div class="map-topline"><p id="map-subtitle">Select an airport to explore</p><button id="overlay-toggle" class="overlay-toggle" type="button" aria-pressed="true" aria-label="Turn overlays off">Overlay on</button></div>
+      <div id="data-notice" class="data-notice" role="status" hidden></div>
+      <div class="map-stage">
+        <svg id="network-map" viewBox="0 0 1200 630" tabindex="0" role="group" aria-label="Map of United States airports. Use search or tab to an airport and press Enter to select. Use plus and minus to zoom; Escape clears selection."></svg>
+        <button id="clear-selection" class="map-clear-button" type="button" aria-label="Clear selection" title="Clear selection">CLEAR</button>
+        <div class="map-controls" aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset" aria-label="Reset to lower 48"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button></div>
+      </div>
+      <div class="map-bottomline"><span>Scroll or pinch to zoom · Drag to pan</span><span id="visible-count" aria-live="polite"></span></div>
+    </section>
+  </main>
+  <footer><p class="footer-sources">Sources: <a href="https://www.transtats.bts.gov/" target="_blank" rel="noopener">BTS T-100</a> · <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> · <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener">US Atlas</a></p><div class="footer-summary" aria-label="Dataset summary"><span class="footer-stat"><strong id="period">Loading data…</strong><span>reporting period</span></span><span class="footer-stat"><strong id="airport-count">—</strong><span>airports displayed</span></span><span class="footer-stat"><strong id="route-count">—</strong><span>nonstop connections</span></span><span class="footer-stat footer-traffic"><strong id="passenger-count">—</strong><span>domestic passenger boardings</span></span></div><div class="footer-legend" aria-label="Circle size legend"><span class="eyebrow">Annual airport departures</span><svg id="airport-legend" width="210" height="55" aria-label="Circle sizes represent annual departing passengers"></svg></div></footer>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <dialog id="about-dialog"><button class="dialog-close" aria-label="Close data information">×</button><span class="eyebrow">Methodology & sources</span><h2>Understanding the network</h2><div id="methodology"></div><p>Route curves are schematic, not flight paths. Alaska and Hawaii are repositioned and scaled independently. Circle size represents departing-passenger volume, with a minimum size for visibility; line width represents passenger totals in both directions.</p><p>Domestic data may include US territories. This map displays the 50 states and DC. Annual connections describe service operated during the reporting period, not a current timetable.</p><p>See <a href="README.md">README</a> and <a href="data/validation.json">data validation report</a> for coverage, update instructions and limitations.</p></dialog>
+  <noscript>This interactive atlas requires JavaScript. Enable it to view the map.</noscript>
+</body>
+</html>

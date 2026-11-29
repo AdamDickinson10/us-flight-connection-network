@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "Preview flight atlas", "type": "shell", "command": "python3", "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1"], "options": {"cwd": "${workspaceFolder}"}, "isBackground": true, "problemMatcher": []},
+    {"label": "Update aviation data", "type": "shell", "command": "python3", "args": ["process_data.py", "--refresh", "--limit", "500"], "options": {"cwd": "${workspaceFolder}"}, "problemMatcher": []},
+    {"label": "Validate data pipeline", "type": "shell", "command": "python3", "args": ["-m", "unittest", "discover", "-s", "tests", "-v"], "options": {"cwd": "${workspaceFolder}"}, "problemMatcher": []},
+    {"label": "Validate map geometry", "type": "shell", "command": "node", "args": ["tests/geometry.cjs"], "options": {"cwd": "${workspaceFolder}"}, "problemMatcher": []}
+  ]
+}

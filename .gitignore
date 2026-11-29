@@ -1,0 +1,22 @@
+.cache/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+node_modules/
+raw/
+*.zip
+*.csv
+*.tmp
+exports/
+
+
+# Legacy root-level copies; the application uses the current data/ outputs.
+/airports.json
+/routes.json
+/metadata.json
+/validation.json
+
+# Unused design/export artifacts not part of the release.
+/logo-concept.svg
+/preview.jpg
