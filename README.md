@@ -2,6 +2,11 @@
 
 A lightweight D3/SVG atlas of domestic scheduled passenger connections. No build step, backend application, database or npm install is required. All browser dependencies are included locally. The original project code is released under the BSD Zero Clause License (0BSD); see [LICENSE](LICENSE).
 
+## Open the flight map
+
+- **[Desktop](https://adamdickinson10.github.io/us-flight-connection-network/)** — open in your desktop browser.
+- **[Tablet (iPad)](https://adamdickinson10.github.io/us-flight-connection-network/)** — open in Safari; no download or local server needed.
+
 The included release covers **September 2025–August 2026**, the latest released complete 12-month window discovered from BTS on November 26, 2026. It displays **500 airports and 4,256 recurring connections**. These are actual BTS statistics, not sample data.
 
 <p align="center"><img src="screenshot.jpg" alt="US Flight Connection Network web application showing Chicago O’Hare and its domestic connections" width="100%"></p>
