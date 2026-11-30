@@ -139,8 +139,8 @@
 
 /* Keep desktop header controls aligned with the map controls on tall landscape screens. */
 @media (min-width:1401px) and (orientation:landscape){
- .masthead{padding-top:2px;padding-bottom:2px}
- .brand{position:absolute;left:50%;transform:translateX(-50%);text-align:center;justify-content:center}
+ .masthead{min-height:100px;padding-top:12px;padding-bottom:12px}
+ .brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;justify-content:center}
  .header-actions{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
  .overlay-toggle{margin-right:10px}
 }
