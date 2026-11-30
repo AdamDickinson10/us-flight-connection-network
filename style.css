@@ -128,3 +128,9 @@
 /* Portaled export menu escapes map and header stacking contexts. */
 .export-options-portal{position:fixed!important;right:auto!important;z-index:2147483000!important;min-width:170px;max-width:calc(100vw - 16px)}
 .export-options-portal button{min-height:44px;touch-action:manipulation}
+
+/* Keep the Export control at the right edge while its menu is portaled above the map. */
+@media (min-width:700px) and (orientation:landscape) and (max-height:1100px){
+ .masthead{position:relative}
+ .header-actions{position:absolute!important;right:16px!important;top:50%;transform:translateY(-50%);justify-self:auto}
+}
