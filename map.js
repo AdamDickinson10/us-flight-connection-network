@@ -520,8 +520,15 @@
     const positionExportMenu=()=>{
       const rect=exportButton.getBoundingClientRect();
       const width=Math.min(Math.max(exportOptions.offsetWidth,170),window.innerWidth-16);
-      exportOptions.style.left=`${Math.max(8,Math.min(window.innerWidth-width-8,rect.right-width))}px`;
-      exportOptions.style.top=`${Math.max(8,Math.min(window.innerHeight-exportOptions.offsetHeight-8,rect.bottom+8))}px`;
+      const height=exportOptions.offsetHeight;
+      const top=Math.max(8,Math.min(window.innerHeight-height-8,rect.bottom+8));
+      let left=Math.max(8,Math.min(window.innerWidth-width-8,rect.right-width));
+      const controls=document.querySelector('.map-controls')?.getBoundingClientRect();
+      if(controls&&left<controls.right&&left+width>controls.left&&top<controls.bottom&&top+height>controls.top){
+        left=Math.max(8,Math.min(left,controls.left-width-8));
+      }
+      exportOptions.style.left=`${left}px`;
+      exportOptions.style.top=`${top}px`;
     };
     const closeExportMenu=()=>{exportOptions.hidden=true;exportButton.setAttribute('aria-expanded','false');};
     exportButton.onclick=()=>{
