@@ -81,3 +81,4 @@
 
 .header-actions .export-menu{margin-right:0!important}
 @media(min-width:801px){.header-actions{right:14px!important}}
+@media(min-width:621px) and (max-width:1150px){.masthead{padding:10px 16px;gap:8px}.brand-icon{width:28px;height:28px}h1{font-size:19px;letter-spacing:-.4px}.brand p{font-size:11px;margin-top:2px}.header-actions{gap:10px}.header-actions .text-button{display:none}.header-actions .outline-button{padding:7px 9px;font-size:12px}.header-actions .outline-button svg{width:15px;height:15px}.overlay-toggle{font-size:10px;padding:3px 6px;margin-right:6px}.map-topline{padding-right:0}}
