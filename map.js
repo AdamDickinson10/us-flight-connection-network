@@ -538,7 +538,7 @@
     };
     window.addEventListener('resize',()=>{if(!exportOptions.hidden)positionExportMenu();});
     window.addEventListener('scroll',()=>{if(!exportOptions.hidden)positionExportMenu();},true);
-    exportOptions.querySelectorAll('[data-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.exportFormat;closeExportMenu();exportRaster(format);});
+    exportOptions.querySelectorAll('[data-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.exportFormat;closeExportMenu();let previewWindow=null;const isAppleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(format==='png'&&isAppleTouch){previewWindow=window.open('about:blank','_blank');if(previewWindow){previewWindow.document.title='PNG preview';previewWindow.document.body.textContent='Preparing PNG preview…';}}exportRaster(format,previewWindow);});
     document.addEventListener('click',event=>{if(!event.target.closest?.('.export-menu'))closeExportMenu();});
     $('airport-search').addEventListener('input',()=>{
       const q=$('airport-search').value.trim().toLocaleLowerCase();const result=$('search-results');result.replaceChildren();result.classList.remove('search-results-scrollable');result.hidden=q.length<2;
@@ -587,7 +587,7 @@
     document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))close();});
   }
 
-  function exportRaster(format) {
+  function exportRaster(format,previewWindow=null) {
     const ns='http://www.w3.org/2000/svg',root=document.createElementNS(ns,'svg');
     const dimensions={width:1200,height:1000,scale:2},mapY=70;
     root.setAttribute('xmlns',ns);root.setAttribute('width',String(dimensions.width));root.setAttribute('height',String(dimensions.height));root.setAttribute('viewBox',`0 0 ${dimensions.width} ${dimensions.height}`);
@@ -602,7 +602,7 @@
     const remoteStates=includeAlaska&&includeHawaii?'Alaska and Hawaii are shown because the displayed routes serve them.':includeAlaska?'Alaska is shown because the displayed routes serve it.':includeHawaii?'Hawaii is shown because the displayed routes serve it.':'Alaska and Hawaii are omitted when no displayed routes serve them.';
     add('desc',{},`Reporting period: ${metadata.period?.label||'Unavailable'}. ${metadata.status==='demo'?'SYNTHETIC TEST DATA. ':''}Sources: BTS T-100 Domestic Segment All Carriers; OurAirports; US Atlas. The map shows the contiguous 48 states. ${remoteStates} Curves are schematic. PNG and WebP use transparency; JPEG uses a dark background.`);
     add('style',{},`.state{fill:#3c4145;stroke:#596166;stroke-width:.8;vector-effect:non-scaling-stroke}.route{fill:none;stroke:#f0c84a;stroke-opacity:.2;vector-effect:non-scaling-stroke}.airport .dot{fill:#f0c84a;fill-opacity:.8;stroke:#ffe58a;stroke-opacity:.8;stroke-width:.8;vector-effect:non-scaling-stroke}.airport.selected .dot{fill:#db6c28;fill-opacity:1}.selection-ring{fill:none;stroke:#db6c28;stroke-width:1;vector-effect:non-scaling-stroke}.airport-label{font-family:Arial,sans-serif;font-weight:600;fill:#f4f7f9;paint-order:stroke;stroke:#202426;stroke-width:3;stroke-linejoin:round;opacity:.7}.airport-label.selected{fill:#ffb06e}.region-label{font:12px Arial,sans-serif;letter-spacing:2px;fill:#8c9ba5}`);
-    add('text',{x:600,y:34,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':24,'font-weight':600,fill:'#f4f7f9'},`US Flight Connection Network${selectedAirport?' / '+selectedAirport.name+' ('+selectedAirport.iata+')':''}`);
+    add('text',{x:600,y:34,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':24,'font-weight':600,fill:'#77838a'},`US Flight Connection Network${selectedAirport?' / '+selectedAirport.name+' ('+selectedAirport.iata+')':''}`);
     add('text',{x:600,y:57,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':13,fill:'#667681'},`${metadata.status==='demo'?'SYNTHETIC TEST DATA — ':''}${metadata.period?.label||'Statistics unavailable'} · ${exportRoutes.length} domestic connections`);
     const map=$('network-map').cloneNode(true);map.setAttribute('x','0');map.setAttribute('y',String(mapY));map.setAttribute('width','1200');map.removeAttribute('height');map.removeAttribute('id');map.removeAttribute('tabindex');map.querySelectorAll('.route-hit,.hit,.map-background,.region-label').forEach(n=>n.remove());if(!includeAlaska)map.querySelectorAll('.state[data-state="02"],.airport[data-state="AK"],.airport-label[data-state="AK"]').forEach(n=>n.remove());if(!includeHawaii)map.querySelectorAll('.state[data-state="15"],.airport[data-state="HI"],.airport-label[data-state="HI"]').forEach(n=>n.remove());map.querySelectorAll('.routes > g').forEach(group=>{if(!includedAirportIds.has(group.dataset.source)||!includedAirportIds.has(group.dataset.target))group.remove();});map.querySelectorAll('[tabindex]').forEach(n=>n.removeAttribute('tabindex'));map.querySelectorAll('.airport-label').forEach(label=>{const fontSize=label.style.fontSize||'13px',strokeWidth=label.style.strokeWidth||'3px';label.removeAttribute('class');label.removeAttribute('style');label.setAttribute('font-family','Arial, sans-serif');label.setAttribute('font-weight','600');label.setAttribute('font-size',fontSize);label.setAttribute('fill','#f4f7f9');label.setAttribute('fill-opacity','0.7');label.setAttribute('stroke','#202426');label.setAttribute('stroke-opacity','0.7');label.setAttribute('stroke-width',strokeWidth);label.setAttribute('paint-order','stroke');label.setAttribute('stroke-linejoin','round')});root.append(map);
     root.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;overflow:visible';document.body.append(root);
@@ -614,7 +614,7 @@
     dimensions.height=Math.ceil(mapY+mapHeight+14);root.setAttribute('height',String(dimensions.height));root.setAttribute('viewBox',`0 0 ${dimensions.width} ${dimensions.height}`);root.removeAttribute('style');root.remove();
     const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml;charset=utf-8'}));
     const image=new Image();
-    image.onerror=()=>{URL.revokeObjectURL(svgUrl);notice('The image export could not be rendered. Please try again or choose another format.');};
+    image.onerror=()=>{URL.revokeObjectURL(svgUrl);if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='The PNG preview could not be rendered. Please close this tab and try again.';notice('The image export could not be rendered. Please try again or choose another format.');};
     image.onload=()=>{
       const canvas=document.createElement('canvas');canvas.width=dimensions.width*dimensions.scale;canvas.height=dimensions.height*dimensions.scale;
       const context=canvas.getContext('2d');
@@ -622,8 +622,10 @@
       context.drawImage(image,0,0,canvas.width,canvas.height);URL.revokeObjectURL(svgUrl);
       const settings={jpeg:{mime:'image/jpeg',extension:'jpg',quality:.94},png:{mime:'image/png',extension:'png'},webp:{mime:'image/webp',extension:'webp',quality:.94}}[format];
       canvas.toBlob(blob=>{
-        if(!blob||blob.type!==settings.mime){notice(`${format.toUpperCase()} export is unavailable in this browser. Try another format.`);return;}
-        const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=`us-flight-network-${selected?byId.get(selected).iata.toLowerCase()+'-':''}${metadata.period?.end||'undated'}${metadata.status==='demo'?'-TEST-DATA':''}.${settings.extension}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        if(!blob||blob.type!==settings.mime){if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='PNG preview is unavailable in this browser.';notice(`${format.toUpperCase()} export is unavailable in this browser. Try another format.`);return;}
+        const url=URL.createObjectURL(blob);
+        if(format==='png'&&previewWindow&&!previewWindow.closed){previewWindow.location.replace(url);setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
+        const a=node('a');a.href=url;a.download=`us-flight-network-${selected?byId.get(selected).iata.toLowerCase()+'-':''}${metadata.period?.end||'undated'}${metadata.status==='demo'?'-TEST-DATA':''}.${settings.extension}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
       },settings.mime,settings.quality);
     };
     image.src=svgUrl;
