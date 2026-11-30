@@ -281,3 +281,36 @@
     height: auto;
   }
 }
+
+
+/* Show the complete legend in tablet footers without the dense reporting stats row. */
+@media (min-width: 700px) and (max-width: 1400px) and (orientation: landscape),
+       (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) {
+  footer {
+    min-height: 68px;
+    padding: 4px 12px;
+    gap: 8px;
+  }
+
+  .footer-summary {
+    display: none;
+  }
+
+  .footer-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .footer-legend .eyebrow {
+    display: block;
+    font-size: 8px;
+    letter-spacing: .7px;
+  }
+
+  .footer-legend svg {
+    width: 170px;
+    height: auto;
+  }
+}
