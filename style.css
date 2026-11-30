@@ -131,6 +131,7 @@
 
 /* Keep the Export control at the right edge while its menu is portaled above the map. */
 @media (min-width:700px) and (orientation:landscape) and (max-height:1100px){
- .masthead{position:relative}
- .header-actions{position:absolute!important;right:16px!important;top:50%;transform:translateY(-50%);justify-self:auto}
+ .masthead{position:relative;padding-top:2px;padding-bottom:2px}
+ .header-actions{position:absolute!important;right:4px!important;top:50%;transform:translateY(-50%);justify-self:auto}
+ .overlay-toggle{margin-right:10px}
 }
