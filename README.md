@@ -4,8 +4,7 @@ A lightweight D3/SVG atlas of domestic scheduled passenger connections. No build
 
 ## Open the flight map
 
-- **[Desktop](https://adamdickinson10.github.io/us-flight-connection-network/)** — open in your desktop browser.
-- **[Tablet (iPad)](https://adamdickinson10.github.io/us-flight-connection-network/?view=tablet)** — open the map fitted to an iPad screen in Safari; no download or local server needed.
+[Open the US Flight Connection Map in the web browser](https://adamdickinson10.github.io/us-flight-connection-network/)
 
 The included release covers **September 2025–August 2026**, the latest released complete 12-month window discovered from BTS on November 26, 2026. It displays **500 airports and 4,256 recurring connections**. These are actual BTS statistics, not sample data.
 
