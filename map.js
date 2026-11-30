@@ -514,8 +514,23 @@
     });
     setupMapContextMenu();
     const exportButton=$('export-button'),exportOptions=$('export-options');
+    // Move the menu to the document layer so map clipping and stacking cannot cover it.
+    document.body.append(exportOptions);
+    exportOptions.classList.add('export-options-portal');
+    const positionExportMenu=()=>{
+      const rect=exportButton.getBoundingClientRect();
+      const width=Math.min(Math.max(exportOptions.offsetWidth,170),window.innerWidth-16);
+      exportOptions.style.left=`${Math.max(8,Math.min(window.innerWidth-width-8,rect.right-width))}px`;
+      exportOptions.style.top=`${Math.max(8,Math.min(window.innerHeight-exportOptions.offsetHeight-8,rect.bottom+8))}px`;
+    };
     const closeExportMenu=()=>{exportOptions.hidden=true;exportButton.setAttribute('aria-expanded','false');};
-    exportButton.onclick=()=>{exportOptions.hidden=!exportOptions.hidden;exportButton.setAttribute('aria-expanded',String(!exportOptions.hidden));};
+    exportButton.onclick=()=>{
+      exportOptions.hidden=!exportOptions.hidden;
+      exportButton.setAttribute('aria-expanded',String(!exportOptions.hidden));
+      if(!exportOptions.hidden)positionExportMenu();
+    };
+    window.addEventListener('resize',()=>{if(!exportOptions.hidden)positionExportMenu();});
+    window.addEventListener('scroll',()=>{if(!exportOptions.hidden)positionExportMenu();},true);
     exportOptions.querySelectorAll('[data-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.exportFormat;closeExportMenu();exportRaster(format);});
     document.addEventListener('click',event=>{if(!event.target.closest?.('.export-menu'))closeExportMenu();});
     $('airport-search').addEventListener('input',()=>{
