@@ -124,3 +124,7 @@
  .map-panel{overflow:visible}
  .map-stage{z-index:0}
 }
+
+/* Portaled export menu escapes map and header stacking contexts. */
+.export-options-portal{position:fixed!important;right:auto!important;z-index:2147483000!important;min-width:170px;max-width:calc(100vw - 16px)}
+.export-options-portal button{min-height:44px;touch-action:manipulation}
