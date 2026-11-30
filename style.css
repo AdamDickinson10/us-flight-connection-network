@@ -144,3 +144,140 @@
  .header-actions{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
  .overlay-toggle{margin-right:10px}
 }
+
+/* Keep portrait tablet layouts within the visible screen while preserving the desktop header. */
+@media (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  main {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    grid-template-columns: minmax(205px, 28vw) minmax(0, 1fr);
+  }
+
+  .sidebar {
+    min-width: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 14px;
+  }
+
+  .map-panel {
+    width: auto;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 10px;
+    overflow: hidden;
+  }
+
+  .map-topline {
+    flex: none;
+  }
+
+  .overlay-toggle {
+    margin-right: 8px;
+  }
+
+  .map-stage {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #network-map {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .map-controls {
+    top: 8px;
+    right: 8px;
+  }
+
+  .map-clear-button {
+    top: 8px;
+    left: 8px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .map-bottomline {
+    flex: none;
+    min-height: 20px;
+    padding: 2px 0 4px;
+    font-size: 10px;
+  }
+
+  footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 52px;
+    padding: 4px 12px;
+    overflow: hidden;
+  }
+
+  .footer-sources {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .footer-summary {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    order: initial;
+    flex-basis: auto;
+  }
+
+  .footer-stat {
+    gap: 3px;
+  }
+
+  .footer-stat strong {
+    font-size: 11px;
+  }
+
+  .footer-stat span {
+    font-size: 9px;
+  }
+
+  .footer-legend {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .footer-legend .eyebrow {
+    display: none;
+  }
+
+  .footer-legend svg {
+    width: 150px;
+    height: auto;
+  }
+}
