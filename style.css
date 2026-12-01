@@ -314,3 +314,32 @@
     height: auto;
   }
 }
+
+
+/* Keep tablet legend labels and all four reference circles inside the footer. */
+@media (min-width: 700px) and (max-width: 1400px) and (orientation: landscape),
+       (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) {
+  footer {
+    min-height: 88px;
+  }
+
+  .footer-legend {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    white-space: nowrap;
+  }
+
+  .footer-legend .eyebrow {
+    display: block;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .footer-legend svg {
+    width: 210px;
+    height: 55px;
+    flex: 0 0 210px;
+  }
+}
