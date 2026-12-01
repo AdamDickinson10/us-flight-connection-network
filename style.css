@@ -343,3 +343,35 @@
     flex: 0 0 210px;
   }
 }
+
+
+/* Let tablet layouts reserve real space for the footer instead of clipping it. */
+@media (min-width: 700px) and (max-width: 1400px) and (orientation: landscape),
+       (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) {
+  main {
+    height: auto;
+    min-height: 0;
+  }
+
+  footer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88px;
+    padding: 6px 12px;
+    gap: 12px;
+    overflow: visible;
+  }
+
+  .footer-sources {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .footer-legend {
+    grid-column: auto;
+    grid-row: auto;
+    margin-left: auto;
+  }
+}
