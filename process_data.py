@@ -34,6 +34,8 @@ SERVICE_URL = 'https://www.bts.gov/topics/airlines-and-airports/number-295-passe
 STATES = set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split())
 DOMESTIC_REGIONS = STATES | {'AS', 'GU', 'MP', 'PR', 'VI', 'TT', 'UM'}
 MIN_ROUTE_FLIGHTS_PER_YEAR = 12  # Combined both directions; roughly one operation per month.
+MIN_CARRIER_FLIGHTS_PER_YEAR = 12
+MIN_CARRIER_ACTIVE_MONTHS = 3
 AIR_TIME_DISTANCE_INTERCEPT_MINUTES = 19.1
 AIR_TIME_DISTANCE_SLOPE_MINUTES_PER_MILE = 0.1162
 REQUIRED = set('YEAR MONTH CLASS AIRCRAFT_CONFIG PASSENGERS DEPARTURES_PERFORMED AIR_TIME SEATS ORIGIN_AIRPORT_ID ORIGIN ORIGIN_CITY_NAME ORIGIN_STATE_ABR DEST_AIRPORT_ID DEST DEST_CITY_NAME DEST_STATE_ABR UNIQUE_CARRIER UNIQUE_CARRIER_ENTITY AIRCRAFT_TYPE'.split())
@@ -258,13 +260,14 @@ def match_airport(info, lookup, bts_id=None):
             'ourairportsId': row['id'], 'icao': row.get('icao_code') or row.get('ident'), 'coordinateJoin': method}, None
 
 
-def process(paths, ourairports, end, limit=500):
+def process(paths, ourairports, end, limit=500, include_carrier_routes=False):
     period = period_metadata(end)
     last = month_number(*map(int, end.split('-')))
     wanted = set(range(last - 11, last + 1))
     departing = Counter()
     airports_info = {}
     directed = defaultdict(lambda: [0, 0, Decimal('0'), 0])
+    carrier_segments = defaultdict(lambda: [0, 0, set()]) if include_carrier_routes else None
     seen = set()
     months = Counter()
     stats = Counter()
@@ -314,6 +317,14 @@ def process(paths, ourairports, end, limit=500):
                 raise ValueError('Duplicate monthly segment key (overlapping extracts or unmodeled dimension): ' + repr(key))
             seen.add(key)
             origin, dest = str(integer(row['ORIGIN_AIRPORT_ID'])), str(integer(row['DEST_AIRPORT_ID']))
+            if carrier_segments is not None and origin != dest:
+                carrier_source, carrier_target = sorted((origin, dest))
+                carrier_code = row['UNIQUE_CARRIER'].strip()
+                carrier_name = row['UNIQUE_CARRIER_NAME'].strip()
+                if carrier_code and carrier_name:
+                    carrier_segment = carrier_segments[(carrier_source, carrier_target, carrier_code, carrier_name)]
+                    carrier_segment[0 if origin == carrier_source else 1] += flights
+                    carrier_segment[2].add(month)
             stats['eligibleRows'] += 1
             stats['eligiblePassengers'] += passengers
             stats['eligibleFlights'] += flights
@@ -416,6 +427,63 @@ def process(paths, ourairports, end, limit=500):
     validation = {'status': 'passed', 'period': period, 'counts': dict(stats), 'months': {month_string(k):v for k,v in sorted(months.items())},
                   'checks': checks, 'omissions': omissions, 'assertions': ['12 consecutive released months present', 'Unique monthly segment keys', 'Unique displayed BTS IDs and IATA codes', 'Unique unordered routes', 'Passenger and flight conservation before display filtering', 'Validated coordinate ranges and state matches'],
                   'limitations': ['Airport joins use stable BTS IDs for aggregation, then current airport code plus state to join OurAirports; ambiguous matches are excluded.', 'The seven airport checks independently accumulate source rows in the same source extract; they are not an external audit.']}
+    if carrier_segments is not None:
+        route_keys = {(route['source'], route['target']) for route in routes}
+        carrier_routes = defaultdict(list)
+        attributed_flights = Counter()
+        qualifying_flights = 0
+        for (source, target, code, name), (source_to_target, target_to_source, active_months) in carrier_segments.items():
+            route_key = (source, target)
+            if route_key not in route_keys:
+                continue
+            flights = source_to_target + target_to_source
+            attributed_flights[route_key] += flights
+            if flights < MIN_CARRIER_FLIGHTS_PER_YEAR or len(active_months) < MIN_CARRIER_ACTIVE_MONTHS:
+                continue
+            carrier_routes[f'{source}:{target}'].append({
+                'code': code,
+                'name': name,
+                'flights': flights,
+                'sourceToTargetFlights': source_to_target,
+                'targetToSourceFlights': target_to_source,
+                'activeMonths': len(active_months)
+            })
+            qualifying_flights += flights
+        route_flights_by_key = {(route['source'], route['target']): route['flights'] for route in routes}
+        total_route_flights = sum(route_flights_by_key.values())
+        for route_key, flights in route_flights_by_key.items():
+            if attributed_flights[route_key] != flights:
+                raise ValueError(f'Carrier records do not reconcile to route total for {route_key}: {attributed_flights[route_key]} != {flights}')
+        for records in carrier_routes.values():
+            records.sort(key=lambda record: (-record['flights'], record['name'], record['code']))
+        carrier_routes = dict(sorted(carrier_routes.items()))
+        carrier_record_count = sum(len(records) for records in carrier_routes.values())
+        qualifying_share = round(qualifying_flights / total_route_flights, 6) if total_route_flights else 0
+        carrier_data = {
+            'status': 'ready',
+            'period': period,
+            'minimumFlightsPerCarrierRoute': MIN_CARRIER_FLIGHTS_PER_YEAR,
+            'minimumActiveMonths': MIN_CARRIER_ACTIVE_MONTHS,
+            'routeCount': len(routes),
+            'coveredRouteCount': len(carrier_routes),
+            'carrierRouteRecordCount': carrier_record_count,
+            'includedRouteFlights': total_route_flights,
+            'qualifyingCarrierFlights': qualifying_flights,
+            'qualifyingFlightShare': qualifying_share,
+            'identity': 'BTS Unique Carrier reporting entity; may differ from the consumer-facing ticketing brand.',
+            'frequencyDefinition': 'Annual operated departures summed in both directions, divided by two and by calendar days; values below one per day are shown as weekly averages per direction.',
+            'routes': carrier_routes
+        }
+        metadata['carrierData'] = {
+            'file': 'route-carriers.json',
+            'minimumFlightsPerCarrierRoute': MIN_CARRIER_FLIGHTS_PER_YEAR,
+            'minimumActiveMonths': MIN_CARRIER_ACTIVE_MONTHS,
+            'routesWithCarrierData': len(carrier_routes),
+            'carrierRouteRecordCount': carrier_record_count,
+            'qualifyingFlightShare': qualifying_share,
+            'identity': 'BTS Unique Carrier reporting entities, not a ticketing-brand crosswalk.'
+        }
+        return airports, routes, metadata, validation, carrier_data
     return airports, routes, metadata, validation
 
 
@@ -468,10 +536,10 @@ def main(argv=None):
             if topology.get('type') != 'Topology' or 'states' not in topology.get('objects', {}):
                 raise RuntimeError('US Atlas response is not a state topology')
             write_json(geography, topology)
-        result = process(paths, oa, end, args.limit)
+        result = process(paths, oa, end, args.limit, include_carrier_routes=True)
         result[2]['rawFiles'] = [{'name': Path(p).name, 'sha256': hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in paths]
         result[2]['ourairportsSha256'] = hashlib.sha256(oa.read_bytes()).hexdigest()
-        for name, value in zip(('airports', 'routes', 'metadata', 'validation'), result):
+        for name, value in zip(('airports', 'routes', 'metadata', 'validation', 'route-carriers'), result):
             write_json(args.output / (name + '.json'), value)
         print(f"Processed {result[2]['airportCount']} airports, {result[2]['routeCount']} routes; {period['label']}.")
     finally:

@@ -73,6 +73,18 @@
 .route-metrics div,.route-metrics div:last-child{grid-column:1/-1}
 .route-metrics div:nth-child(3){border-top:1px solid var(--line);padding-top:12px}
 .route-metrics div:last-child{border-top:0;padding-top:0}
+
+.route-carrier-heading{margin:20px 0 8px}
+.route-carrier-list{list-style:none;padding:0;margin:0}
+.route-carrier-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(181,197,209,.14)}
+.route-carrier-identity{display:flex;align-items:baseline;gap:7px;min-width:0}.route-carrier-identity:before{content:'';flex:0 0 7px;height:7px;border-radius:50%;background:var(--orange)}
+.route-carrier-name{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.route-carrier-code{flex:none;color:var(--muted);font-size:10px;white-space:nowrap}
+.route-carrier-metric{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.route-carrier-frequency{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.route-carrier-frequency.is-weekly{color:var(--orange)}
+.route-carrier-direction{color:var(--muted);font-size:10px;margin-top:2px}
+.route-carrier-note{font-size:10px;margin-top:12px}
 .airport-selection-metrics div{grid-column:1/-1}
 @media(max-width:620px){#airport-panel.route-panel>*{display:block!important}.route-endpoints{gap:7px;margin:6px 0 10px}.route-endpoint{padding-bottom:7px}.selected-route-code{font-size:30px!important}.route-metrics{display:grid;grid-template-columns:1fr;gap:12px}.route-metrics div{grid-column:1/-1}.airport-selection-metrics{display:grid;grid-template-columns:1fr;gap:12px}.airport-selection-metrics>div{grid-column:1/-1}}
 @media(min-width:1151px){main{grid-template-columns:320px minmax(0,1fr)}}
