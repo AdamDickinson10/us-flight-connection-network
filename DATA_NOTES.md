@@ -2,7 +2,7 @@
 
 ## Current release
 
-The distributed application contains **actual BTS statistics**, not demonstration data. It covers **September 2025 through August 2026**, 365 calendar days. August 2026 was the latest released month on November 26, 2026, verified both through the [BTS download page](https://www.transtats.bts.gov/DL_SelectFields.aspx?QO_fu146_anzr=Nv4+Pn44vr45&gnoyr_VQ=GEE) and the updater's live release detector.
+The distributed application contains **actual BTS statistics**, not demonstration data. It covers **September 2025 through August 2026**, 365 calendar days. August 2026 was the latest released month on December 2, 2026, verified through the [BTS download page](https://www.transtats.bts.gov/DL_SelectFields.aspx?QO_fu146_anzr=Nv4+Pn44vr45&gnoyr_VQ=GEE) and [BTS release history](https://www.transtats.bts.gov/ReleaseInfo.asp?6o=GEE&qv52ynB=qn6n).
 
 The annual 2025 and 2026 **T-100 Domestic Segment (All Carriers)** extracts were downloaded through that official page with geography **All**, period **All Months**, and **all fields** selected. The combined inputs contain 766,206 records; 461,795 fall within the reporting period; 359,302 satisfy the passenger-service filters. The processor scans the complete inputs before selecting display airports. It selects the 500 highest-ranking **eligible** airports after geographic and coordinate checks; the national rank values are retained and can have gaps. Manual combined/international extracts are rejected when country/data-source fields or non-domestic state codes identify them; callers must still choose the All Carriers table because a US-carriers-only CSV can have the same schema.
 
@@ -17,6 +17,11 @@ The annual 2025 and 2026 **T-100 Domestic Segment (All Carriers)** extracts were
 | Departing passengers at the 500 displayed airports | 834,088,002 |
 | Passengers on displayed connections, both directions | 826,369,872 |
 | Operated flights on displayed connections, both directions | 8,058,358 |
+| Routes with at least one qualifying carrier record | 4,091 |
+| Qualifying route–carrier records | 7,686 |
+| Flights represented by qualifying carrier records | 8,030,967 (99.66%) |
+
+All 4,256 route totals reconcile exactly to the BTS carrier-level segment sums before the carrier recurrence filter. The separate `data/route-carriers.json` contains only carrier records meeting the rule below; 165 routes have no qualifying carrier list. Their routes remain in the network. The qualifying carrier rows account for 99.66% of displayed route flights.
 
 These measures have different scopes. Airport totals include departures to domestic airports outside the displayed network; route totals include only connections with both endpoints displayed. Domestic here follows BTS and includes US territories in processing and national rankings, although the map displays the 50 states and DC. A connecting passenger can appear on more than one flight segment; these are **segment passenger boardings**, not unique people or complete journeys.
 
@@ -39,6 +44,16 @@ Class F identifies reported service class, not a live timetable. BTS may include
 - Estimate a route's airborne time by summing reported `AIR_TIME` and dividing by the operated flights in rows with positive `AIR_TIME`, after combining both directions. If no reported airborne time is available, estimate it from great-circle airport distance using `19.1 + 0.1162 × miles`; this linear model is calibrated with flight-weighted route averages that have reported time. These values are estimates, not scheduled or guaranteed trip durations.
 - Rank and report annual departing passengers at each airport independently of route grouping. Self-loops (11,804 passengers and 12,136 flights) remain in full departure statistics but are excluded from connections, because their two endpoints are the same airport.
 - `destinations` and `includedDestinations` count neighbors that pass the display rule: positive annual passengers and at least 12 operated flights per year, combined both directions. Airport passenger rankings remain based on all eligible records. Average daily frequency is **both-direction flights / 365**, not round trips and not flights in each direction.
+
+## Carrier identity, recurrence, and frequency
+
+The [BTS T-100 field definitions](https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=GEE) define `UNIQUE_CARRIER` and `UNIQUE_CARRIER_NAME` for the carrier reporting each segment. The application shows that operating/reporting entity and its code; it does not infer the airline brand on which a customer may have booked. This preserves the distinction between an operator such as SkyWest and a marketing brand such as United Express. Wikipedia and current airport/schedule listings can spot-check whether a marketed route is publicly listed, but they do not replace the historical carrier-level operation counts.
+
+The processor aggregates each eligible BTS monthly segment once by unordered BTS airport IDs, carrier code/name, and direction. The carrier list includes an operator on a displayed route only when it has **at least 12 operated flights across at least 3 distinct months** in the 12-month reporting period. All carrier totals are reconciled to the route flight totals before applying this display filter. A route remains visible even if none of its operators meets the carrier threshold; in that case, the carrier section is omitted.
+
+The list is sorted by operated flights. Its frequency is `(flights in both directions / 2) / reporting-period calendar days`, rounded to one decimal. At one or more flights per day, the label says daily; below one per day, the average is multiplied by seven and shown weekly. These are average frequencies per direction, so a materially uneven schedule in each direction can differ from the average. They describe BTS-reported historical operations, not a current bookable timetable.
+
+The data refresh writes `data/route-carriers.json` and carrier coverage metadata alongside the airport and route files. With the September 2025–August 2026 release, 4,091 of 4,256 routes contain at least one qualifying carrier; their qualifying rows represent 8,030,967 of 8,058,358 route flights (99.66%). The other 165 routes are retained without a carrier list.
 
 ## Coordinates and names
 
@@ -83,7 +98,7 @@ python3 process_data.py --end 2026-08 --offline --limit 500
 python3 -m unittest discover -s tests -p 'test_process_data.py' -v
 ```
 
-The script uses Python 3.9+ and the standard library only. If `data/states.json` is absent during an online run, it downloads the pinned US Atlas 3.0.1 state topology; it preserves an existing geographic asset. Aviation refreshes require no JavaScript changes. Raw annual ZIPs and the complete OurAirports CSV belong in ignored `.cache/`, never in Git or a deployed static site. `data/metadata.json` records SHA-256 hashes of the input files. `--offline` requires an explicit reporting end month and cannot be combined with `--refresh`.
+The script uses Python 3.9+ and the standard library only. If `data/states.json` is absent during an online run, it downloads the pinned US Atlas 3.0.1 state topology; it preserves an existing geographic asset. Aviation refreshes regenerate route carrier attribution from the same BTS inputs, so a rolling-period update can be reviewed as one pull request. Raw annual ZIPs and the complete OurAirports CSV belong in ignored `.cache/`, never in Git or a deployed static site. `data/metadata.json` records SHA-256 hashes of the input files. `--offline` requires an explicit reporting end month and cannot be combined with `--refresh`.
 
 ## Official download attempts and manual recovery
 
