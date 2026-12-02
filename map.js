@@ -24,7 +24,7 @@
   }
   const svg = d3.select('#network-map');
   const tooltip = $('tooltip');
-  let airports = [], routes = [], metadata, geometry, byId, adjacency;
+  let airports = [], routes = [], metadata, geometry, byId, adjacency, carrierRoutes = {};
   let selected = null, selectedRoute = null, hovered = null, pinnedRoute = null, pinnedAirport = null, airportTooltipFollowsMap = false, airportTooltipSide = null, tooltipManuallyPositioned = false, transform = d3.zoomIdentity, radius, lineWidth, labelFrame, tooltipTimer = null, hoverTooltipTarget = null, tooltipAirportId = null;
   let showAllAirports = false, showDailyFlights = false, overlaysEnabled = true, routeTooltipAnimating = false, routeTooltipAnimation = null;
   let routeZoomInProgress = false, routeZoomTarget = null, suppressHoverUntilPointerMove = false, mapZoomGeneration = 0;
@@ -58,10 +58,10 @@
       const endTooltipDrag=event=>{if(tooltipDrag?.pointerId===event.pointerId)tooltipDrag=null;};
       tooltip.addEventListener('pointerup',endTooltipDrag);tooltip.addEventListener('pointercancel',endTooltipDrag);
       const base = 'data/';
-      const [topology, a, r, m] = await Promise.all([
-        d3.json('data/states.json'), d3.json(`${base}airports.json`), d3.json(`${base}routes.json`), d3.json(`${base}metadata.json`)
+      const [topology, a, r, m, carrierData] = await Promise.all([
+        d3.json('data/states.json'), d3.json(`${base}airports.json`), d3.json(`${base}routes.json`), d3.json(`${base}metadata.json`), d3.json('data/route-carriers.json').catch(()=>null)
       ]);
-      airports=a; routes=r; metadata=m;
+      airports=a; routes=r; metadata=m; carrierRoutes=carrierData?.routes||{};
       geometry=FlightGeometry(d3, topojson, topology);
       byId=new Map(airports.map(a=>[String(a.id),a]));
       adjacency=new Map(airports.map(a=>[String(a.id),[]]));
@@ -129,6 +129,7 @@
     method.append(node('p','The map includes operated scheduled passenger flights on passenger-capable aircraft. Airlines and aircraft types are combined. Airport circles represent annual departing passengers, and route lines represent passenger totals in both directions. Airport totals count departing segment passengers; route totals sum reported passengers and flights in both directions once. Routes with fewer than 12 operated flights during the reporting period are omitted. Route flight frequency is averaged over the actual number of days in the period.'));
     method.append(node('p','Estimated airborne time is a flight-weighted annual average of BTS-reported airborne minutes across both directions. When reported time is missing, a great-circle-distance model calibrated to reported route times supplies the estimate. This is not a scheduled or guaranteed flight duration.'));
     method.append(node('p',`This view displays up to ${metadata.airportLimit || 500} airports that pass coordinate and IATA-code checks. Search covers the displayed airports; connections to airports outside this set are not drawn. National rankings and totals are calculated before the display limit.`));
+    method.append(node('p','Selected routes list BTS reporting carriers only when an operator recorded at least 12 flights in at least three months. Frequencies are annual averages per direction; below one per day is shown weekly. Operator names can differ from consumer-facing ticketing brands.'));
     if(metadata.caveat) method.append(node('p',metadata.caveat));
   }
 
@@ -249,7 +250,29 @@
       const frequency=daily<1?(daily*7).toFixed(1):daily.toFixed(1);
       const dl=node('dl',undefined,'airport-metrics route-metrics');
       [[fmt.format(selectedRoute.passengers),'Passengers'],[fmt.format(selectedRoute.flights),'Flights operated'],[frequency,frequencyLabel],[airTimeText(estimatedAirTimeMinutes(selectedRoute)),'Estimated airborne time']].forEach(([value,label])=>{const div=node('div');div.append(node('dd',value),node('dt',label));dl.append(div);});
-      panel.append(dl,node('p','Route totals combine passenger and flight counts in both directions.','hint'));
+      panel.append(dl);
+      const routeKey=[String(selectedRoute.source),String(selectedRoute.target)].sort().join(':');
+      const carriers=carrierRoutes[routeKey]||[];
+      if(carriers.length){
+        panel.append(node('span','Operating carriers','eyebrow section-label route-carrier-heading'));
+        const list=node('ul',undefined,'route-carrier-list');
+        for(const carrier of carriers){
+          const perDirection=(carrier.sourceToTargetFlights+carrier.targetToSourceFlights)/(2*periodDays);
+          const weekly=perDirection<1;
+          const frequency=(weekly?perDirection*7:perDirection).toFixed(1);
+          const item=node('li',undefined,'route-carrier-row');
+          const identity=node('div',undefined,'route-carrier-identity');
+          identity.append(node('span',carrier.name,'route-carrier-name'),node('span',carrier.code,'route-carrier-code'));
+          const metric=node('div',undefined,'route-carrier-metric');
+          const frequencyLabel=node('span',undefined,'route-carrier-frequency');
+          frequencyLabel.append(node('span',frequency),node('span',weekly?'weekly':'daily',weekly?'is-weekly':''));
+          metric.append(frequencyLabel,node('span','average per direction','route-carrier-direction'));
+          item.append(identity,metric);
+          list.append(item);
+        }
+        panel.append(list);
+        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
+      }
       return;
     }
     if(!selected) {
