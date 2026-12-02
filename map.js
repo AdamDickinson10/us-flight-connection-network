@@ -269,7 +269,7 @@
           list.append(item);
         }
         panel.append(list);
-        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
+        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Frequencies are averaged per direction using flights in both directions. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
       }
       return;
     }
