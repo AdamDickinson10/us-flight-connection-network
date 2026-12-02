@@ -269,7 +269,7 @@
           const item=node('li',undefined,'route-carrier-row');
           const identity=node('div',undefined,'route-carrier-identity');
           const copy=node('span',undefined,'route-carrier-copy');
-          copy.append(node('span',carrierDisplayName(carrier),'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),'');
+          copy.append(node('span',carrierDisplayName(carrier),'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'));
           identity.append(copy);
           item.append(identity);
           list.append(item);
