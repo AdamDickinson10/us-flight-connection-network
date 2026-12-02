@@ -387,3 +387,15 @@
     margin-left: auto;
   }
 }
+
+
+/* Match the approved compact carrier frequency rows. */
+.route-carrier-row{display:block;padding:9px 0;border-bottom:1px solid rgba(181,197,209,.14)}
+.route-carrier-identity{display:block;min-width:0}
+.route-carrier-identity:before{display:inline-block;vertical-align:middle;margin-right:8px}
+.route-carrier-copy{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.route-carrier-name{font-size:inherit;line-height:inherit}
+.route-carrier-number,.route-carrier-period,.route-carrier-weekly{font-variant-numeric:tabular-nums}
+.route-carrier-weekly{color:var(--orange)}
+.route-carrier-heading{margin:20px 0 8px}
+.route-carrier-note{font-size:11px;line-height:1.6;margin-top:12px}

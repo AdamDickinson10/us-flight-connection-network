@@ -262,16 +262,14 @@
           const frequency=(weekly?perDirection*7:perDirection).toFixed(1);
           const item=node('li',undefined,'route-carrier-row');
           const identity=node('div',undefined,'route-carrier-identity');
-          identity.append(node('span',carrier.name,'route-carrier-name'),node('span',carrier.code,'route-carrier-code'));
-          const metric=node('div',undefined,'route-carrier-metric');
-          const frequencyLabel=node('span',undefined,'route-carrier-frequency');
-          frequencyLabel.append(node('span',frequency),node('span',weekly?'weekly':'daily',weekly?'is-weekly':''));
-          metric.append(frequencyLabel,node('span','average per direction','route-carrier-direction'));
-          item.append(identity,metric);
+          const copy=node('span',undefined,'route-carrier-copy');
+          copy.append(node('span',carrier.name,'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),document.createTextNode(' average'));
+          identity.append(copy);
+          item.append(identity);
           list.append(item);
         }
         panel.append(list);
-        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
+        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Frequencies are averaged per direction using flights in both directions. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
       }
       return;
     }
