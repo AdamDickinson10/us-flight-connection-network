@@ -5,6 +5,12 @@
   const fmt = new Intl.NumberFormat('en-US');
   const stateNames = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia'};
   const stateCodesByName = new Map(Object.entries(stateNames).map(([code,name])=>[name.toLocaleLowerCase(),code]));
+  const preferredCarrierNames = {MQ:'American Airlines',AA:'American Airlines',DL:'Delta',WN:'Southwest',UA:'United',F9:'Frontier',SY:'Sun Country',OO:'SkyWest'};
+  function carrierDisplayName(carrier){
+    const preferred=preferredCarrierNames[carrier.code];
+    if(preferred)return preferred;
+    return carrier.name.replace(/\s+(?:d\/b\/a|dba|f\/k\/a)\b.*$/i,'').replace(/\s+(?:Inc\.?|Incorporated|LLC|Corp\.?|Corporation|Co\.?|Company)\s*$/i,'').trim();
+  }
   const compact = n => n >= 1e9 ? `${(n/1e9).toFixed(2)}B` : n >= 1e6 ? `${(n/1e6).toFixed(n>=10e6?1:2)}M` : n >= 1e3 ? `${(n/1e3).toFixed(n>=100e3?0:1)}K` : fmt.format(n);
   const airTimeText = minutes => {
     if(!Number.isFinite(minutes)||minutes<=0)return 'Unavailable';
@@ -257,19 +263,19 @@
         panel.append(node('span','Operating carriers','eyebrow section-label route-carrier-heading'));
         const list=node('ul',undefined,'route-carrier-list');
         for(const carrier of carriers){
-          const perDirection=(carrier.sourceToTargetFlights+carrier.targetToSourceFlights)/(2*periodDays);
-          const weekly=perDirection<1;
-          const frequency=(weekly?perDirection*7:perDirection).toFixed(1);
+          const bothDirectionsPerDay=(carrier.sourceToTargetFlights+carrier.targetToSourceFlights)/periodDays;
+          const weekly=bothDirectionsPerDay<1;
+          const frequency=(weekly?bothDirectionsPerDay*7:bothDirectionsPerDay).toFixed(1);
           const item=node('li',undefined,'route-carrier-row');
           const identity=node('div',undefined,'route-carrier-identity');
           const copy=node('span',undefined,'route-carrier-copy');
-          copy.append(node('span',carrier.name,'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),document.createTextNode(' average'));
+          copy.append(node('span',carrierDisplayName(carrier),'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),document.createTextNode(' average'));
           identity.append(copy);
           item.append(identity);
           list.append(item);
         }
         panel.append(list);
-        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Frequencies are averaged per direction using flights in both directions. Names identify reporting operators and can differ from ticketing brands.','hint route-carrier-note'));
+        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Frequencies combine flights in both directions. Display names use the ticketing airline brand when it has a clear match; otherwise they use a shortened BTS operator name.','hint route-carrier-note'));
       }
       return;
     }
