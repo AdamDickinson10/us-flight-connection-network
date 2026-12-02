@@ -6,7 +6,7 @@ A lightweight D3/SVG atlas of domestic scheduled passenger connections. No build
 
 <a href="https://adamdickinson10.github.io/us-flight-connection-network/" target="_blank" rel="noopener noreferrer">Open the US Flight Connection Map in the web browser</a>
 
-The included release covers **September 2025–August 2026**, the latest released complete 12-month window discovered from BTS on November 26, 2026. It displays **500 airports and 4,256 recurring connections**. These are actual BTS statistics, not sample data.
+The included release covers **September 2025–August 2026**, the latest released complete 12-month window verified in BTS release information on December 2, 2026. It displays **500 airports and 4,256 recurring connections**. These are actual BTS statistics, not sample data.
 
 <p align="center"><img src="screenshot.jpg" alt="US Flight Connection Network web application showing Chicago O’Hare and its domestic connections" width="100%"></p>
 
@@ -43,9 +43,11 @@ Use the current period's end month after future updates. The application was ini
 
 ## Definitions and limitations
 
-BTS T-100 Domestic Segment (All Carriers) supplies traffic; OurAirports supplies names, IATA codes and coordinates. Class F identifies scheduled passenger/cargo service; cargo configurations and unoperated records are excluded. Counts aggregate airlines and aircraft types. Stable BTS airport IDs identify endpoints; unordered routes sum each directed record once. Actual flights use departures performed, not scheduled departures. Daily frequency counts both directions and divides by the actual reporting-window days.
+BTS T-100 Domestic Segment (All Carriers) supplies traffic; OurAirports supplies names, IATA codes and coordinates. Class F identifies scheduled passenger/cargo service; cargo configurations and unoperated records are excluded. Airport and route totals aggregate all operators and aircraft types. Stable BTS airport IDs identify endpoints; unordered routes sum each directed record once. Actual flights use departures performed, not scheduled departures. Route-wide daily frequency counts both directions and divides by the actual reporting-window days. A selected route also lists recurring BTS reporting operators and their average flights per direction.
 
 Rankings and the header's national passenger total use the full domestic dataset, including territories, before display limits. Airport passengers include domestic destinations outside this map. The map displays the 500 highest-ranked eligible airports within the 50 states and DC, with unique validated coordinates and IATA codes. Missing/ambiguous joins are explicitly listed in data/validation.json. RBH, rank 426, lacks a matching OurAirports record and is excluded. DCA has an explicitly verified Virginia/DC crosswalk. No missing values are invented.
+
+Carrier lists use the BTS reporting operator and name, which may differ from the consumer-facing ticketing brand (for example, a regional operating carrier may fly under a major airline’s brand). An operator is listed only after at least 12 performed flights across at least three distinct months in the reporting year. Frequencies are annual averages per direction; values below one per day are shown weekly. Routes without an operator meeting that threshold have no carrier list.
 
 **Recorded connections are not a current flight schedule.** Displayed routes must have at least 12 operated flights during the reporting year, combined across both directions (about one flight per month). This removes very rare records but cannot guarantee that every displayed connection remains in the current published schedule. Passenger counts represent segment boardings, not unique travelers. Monthly presence does not certify every carrier's filing completeness; BTS may revise released statistics.
 
