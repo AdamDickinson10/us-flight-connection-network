@@ -471,7 +471,7 @@ def process(paths, ourairports, end, limit=500, include_carrier_routes=False):
             'qualifyingCarrierFlights': qualifying_flights,
             'qualifyingFlightShare': qualifying_share,
             'identity': 'BTS Unique Carrier reporting entity; may differ from the consumer-facing ticketing brand.',
-            'frequencyDefinition': 'Annual operated departures summed in both directions, divided by two and by calendar days; values below one per day are shown as weekly averages per direction.',
+            'frequencyDefinition': 'Annual operated departures summed in both directions and divided by calendar days; values below one per day are shown as weekly averages across both directions.',
             'routes': carrier_routes
         }
         metadata['carrierData'] = {
