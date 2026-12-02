@@ -269,13 +269,13 @@
           const item=node('li',undefined,'route-carrier-row');
           const identity=node('div',undefined,'route-carrier-identity');
           const copy=node('span',undefined,'route-carrier-copy');
-          copy.append(node('span',carrierDisplayName(carrier),'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),document.createTextNode(' average'));
+          copy.append(node('span',carrierDisplayName(carrier),'route-carrier-name'),document.createTextNode(' – '),node('span',frequency,'route-carrier-number'),document.createTextNode(' '),node('span',weekly?'weekly':'daily',weekly?'route-carrier-weekly':'route-carrier-period'),'');
           identity.append(copy);
           item.append(identity);
           list.append(item);
         }
         panel.append(list);
-        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Frequencies combine flights in both directions. Display names use the ticketing airline brand when it has a clear match; otherwise they use a shortened BTS operator name.','hint route-carrier-note'));
+        panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Daily and weekly figures are averages across both directions. Display names use the ticketing airline brand when it has a clear match; otherwise they use a shortened BTS operator name.','hint route-carrier-note'));
       }
       return;
     }
