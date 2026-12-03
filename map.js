@@ -65,7 +65,7 @@
       tooltip.addEventListener('pointerup',endTooltipDrag);tooltip.addEventListener('pointercancel',endTooltipDrag);
       const base = 'data/';
       const [topology, a, r, m, carrierData] = await Promise.all([
-        d3.json('data/states.json'), d3.json(`${base}airports.json`), d3.json(`${base}routes.json`), d3.json(`${base}metadata.json`), d3.json('data/route-carriers.json').catch(()=>null)
+        d3.json('data/states.json'), d3.json(`${base}airports.json?v=20261203-msp-airport-name`), d3.json(`${base}routes.json`), d3.json(`${base}metadata.json`), d3.json('data/route-carriers.json').catch(()=>null)
       ]);
       airports=a; routes=r; metadata=m; carrierRoutes=carrierData?.routes||{};
       geometry=FlightGeometry(d3, topojson, topology);
