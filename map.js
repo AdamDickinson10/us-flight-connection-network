@@ -290,6 +290,11 @@
         panel.append(list);
         panel.append(node('p','Historical BTS operated flights for '+(metadata.period?.label||'the reporting period')+'. Daily and weekly figures are averages across both directions. Display names use the ticketing airline brand when it has a clear match; otherwise they use a shortened BTS operator name.','hint route-carrier-note'));
       }
+      const returnButton=node('button',`← Back to ${byId.get(selected).iata} connections`,'more-button route-return-button');
+      returnButton.type='button';
+      returnButton.setAttribute('aria-label',`Back to ${byId.get(selected).iata} airport connections`);
+      returnButton.addEventListener('click',()=>selectAirport(selected));
+      panel.append(returnButton);
       return;
     }
     if(!selected) {
