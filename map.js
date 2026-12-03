@@ -669,7 +669,10 @@
         if(!blob||blob.type!==settings.mime){if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='PNG preview is unavailable in this browser.';notice(`${format.toUpperCase()} export is unavailable in this browser. Try another format.`);return;}
         const url=URL.createObjectURL(blob);
         if(format==='png'&&previewWindow&&!previewWindow.closed){previewWindow.location.replace(url);setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
-        const a=node('a');a.href=url;a.download=`us-flight-network-${selected?byId.get(selected).iata.toLowerCase()+'-':''}${metadata.period?.end||'undated'}${metadata.status==='demo'?'-TEST-DATA':''}.${settings.extension}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        const a=node('a');a.href=url;const airport=selected?byId.get(selected):null;
+         const fileLabel=airport?`${airport.city} Airport Non-Stop Connections`:'US Flight Connections';
+         const safeFileLabel=fileLabel.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 -]/g,' ').replace(/\s+/g,' ').trim();
+         a.download=`${safeFileLabel}.${settings.extension}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
       },settings.mime,settings.quality);
     };
     image.src=svgUrl;
