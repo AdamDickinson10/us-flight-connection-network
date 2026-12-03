@@ -652,7 +652,7 @@
     root.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;overflow:visible';document.body.append(root);
     const local=map.querySelector('.map-viewport').getBBox(),corners=[[local.x,local.y],[local.x+local.width,local.y],[local.x,local.y+local.height],[local.x+local.width,local.y+local.height]].map(point=>transform.apply(point));
     const xs=corners.map(point=>point[0]),ys=corners.map(point=>point[1]),padX=Math.max(12,(Math.max(...xs)-Math.min(...xs))*.015),padY=Math.max(12,(Math.max(...ys)-Math.min(...ys))*.015);
-    const x=Math.min(...xs)-padX,y=Math.min(...ys)-padY,width=Math.max(...xs)-Math.min(...xs)+padX*2,height=Math.max(...ys)-Math.min(...ys)+padY*2;
+    const x=Math.min(...xs)-padX,y=Math.min(...ys)-padY,width=Math.max(...xs)-Math.min(...xs)+padX*2,exportBottomPadding=transform.k*36,height=Math.max(...ys)-Math.min(...ys)+padY*2+exportBottomPadding;
     const mapHeight=dimensions.width*height/width;
     map.setAttribute('height',String(mapHeight));map.setAttribute('viewBox',`${x} ${y} ${width} ${height}`);
     dimensions.height=Math.ceil(mapY+mapHeight+14);root.setAttribute('height',String(dimensions.height));root.setAttribute('viewBox',`0 0 ${dimensions.width} ${dimensions.height}`);root.removeAttribute('style');root.remove();
