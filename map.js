@@ -32,7 +32,7 @@
   const tooltip = $('tooltip');
   let airports = [], routes = [], metadata, geometry, byId, adjacency, carrierRoutes = {};
   let selected = null, selectedRoute = null, hovered = null, pinnedRoute = null, pinnedAirport = null, airportTooltipFollowsMap = false, airportTooltipSide = null, tooltipManuallyPositioned = false, transform = d3.zoomIdentity, radius, lineWidth, labelFrame, tooltipTimer = null, hoverTooltipTarget = null, tooltipAirportId = null;
-  let showAllAirports = false, showDailyFlights = false, overlaysEnabled = true, routeTooltipAnimating = false, routeTooltipAnimation = null;
+  let showAllAirports = false, showDailyFlights = true, overlaysEnabled = true, routeTooltipAnimating = false, routeTooltipAnimation = null;
   let routeZoomInProgress = false, routeZoomTarget = null, suppressHoverUntilPointerMove = false, mapZoomGeneration = 0;
   let routeLayer, airportLayer, labelLayer, zoom, visibleAirports = [], visibleRoutes = [], moreCount = 20;
   const initialMapTransform = d3.zoomIdentity.translate(-20, 0).scale(1.06);
@@ -141,7 +141,7 @@
 
   function selectAirport(id) {
     cancelTooltipTimer();
-    selected=id;selectedRoute=null; moreCount=20; pinnedRoute=null;pinnedAirport=null;airportTooltipFollowsMap=false;airportTooltipSide=null;tooltipManuallyPositioned=false; if(routeLayer)routeLayer.selectAll('.route').classed('hovered',false).classed('active',false); tooltip.hidden=true;
+    selected=id;showDailyFlights=true;selectedRoute=null; moreCount=20; pinnedRoute=null;pinnedAirport=null;airportTooltipFollowsMap=false;airportTooltipSide=null;tooltipManuallyPositioned=false; if(routeLayer)routeLayer.selectAll('.route').classed('hovered',false).classed('active',false); tooltip.hidden=true;
     $('airport-search').value=''; $('search-results').hidden=true;
     renderSelection();
     if(id) return zoomToAirportNetwork(id);
@@ -336,8 +336,6 @@
       const value=showDailyFlights?(r.flights/periodDays).toFixed(1):compact(r.passengers);
       list.append(airportRow(dest,value,undefined,false,r));
     });panel.append(list);
-    const statWidths=[...list.querySelectorAll('.row-stat')].map(stat=>stat.getBoundingClientRect().width);
-    if(statWidths.length)passengerHeading.style.width=`${Math.max(...statWidths)}px`;
     if(connections.length>moreCount){const more=node('button',`Show more (${connections.length-moreCount} remaining)`,'more-button');more.onclick=()=>{moreCount=connections.length;renderPanel();};panel.append(more);}
     panel.append(node('p','Route totals combine both directions. Click empty map space or press Escape to return to the full network.','hint'));
   }
