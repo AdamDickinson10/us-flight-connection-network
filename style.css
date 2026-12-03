@@ -345,6 +345,8 @@
 
   .footer-legend .eyebrow {
     display: block;
+    width: 100%;
+    text-align: center;
     line-height: 1.25;
     white-space: nowrap;
   }
