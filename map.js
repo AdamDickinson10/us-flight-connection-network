@@ -600,7 +600,7 @@
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'){const contextMenu=$('map-context-menu');if(contextMenu&&!contextMenu.hidden){contextMenu.hidden=true;return;}if(!$('export-options').hidden){$('export-options').hidden=true;$('export-button').setAttribute('aria-expanded','false');$('export-button').focus();return;}selectAirport(null);hideTooltip();}
       if(event.key==='/'&&event.target.tagName!=='INPUT'){event.preventDefault();$('airport-search').focus();}
-      if(event.target.tagName==='INPUT'||$('about-dialog').open)return;
+      if(event.target.tagName==='INPUT'||['about-dialog','footer-share-dialog','footer-embed-dialog','footer-export-dialog'].some(id=>$(id).open))return;
       if(event.key==='+'||event.key==='='){event.preventDefault();applyZoom(1.5);}
       if(event.key==='-'){event.preventDefault();applyZoom(1/1.5);}
     });
@@ -630,7 +630,7 @@
     document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))close();});
   }
 
-  function exportRaster(format,previewWindow=null) {
+  function exportRaster(format,previewWindow=null,onRendered=null) {
     const ns='http://www.w3.org/2000/svg',root=document.createElementNS(ns,'svg');
     const selectedAirport=selected?byId.get(selected):null;
     const dimensions={width:1200,height:1000,scale:2},mapY=selectedAirport?92:70;
@@ -658,7 +658,7 @@
     dimensions.height=Math.ceil(mapY+mapHeight+14);root.setAttribute('height',String(dimensions.height));root.setAttribute('viewBox',`0 0 ${dimensions.width} ${dimensions.height}`);root.removeAttribute('style');root.remove();
     const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml;charset=utf-8'}));
     const image=new Image();
-    image.onerror=()=>{URL.revokeObjectURL(svgUrl);if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='The PNG preview could not be rendered. Please close this tab and try again.';notice('The image export could not be rendered. Please try again or choose another format.');};
+    image.onerror=()=>{URL.revokeObjectURL(svgUrl);const message='The map preview could not be rendered. Please try again.';if(onRendered)onRendered(null,null,new Error(message));if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent=message;notice('The image export could not be rendered. Please try again or choose another format.');};
     image.onload=()=>{
       const canvas=document.createElement('canvas');canvas.width=dimensions.width*dimensions.scale;canvas.height=dimensions.height*dimensions.scale;
       const context=canvas.getContext('2d');
@@ -666,8 +666,9 @@
       context.drawImage(image,0,0,canvas.width,canvas.height);URL.revokeObjectURL(svgUrl);
       const settings={jpeg:{mime:'image/jpeg',extension:'jpg',quality:.94},png:{mime:'image/png',extension:'png'},webp:{mime:'image/webp',extension:'webp',quality:.94}}[format];
       canvas.toBlob(blob=>{
-        if(!blob||blob.type!==settings.mime){if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='PNG preview is unavailable in this browser.';notice(`${format.toUpperCase()} export is unavailable in this browser. Try another format.`);return;}
+        if(!blob||blob.type!==settings.mime){const error=new Error(`${format.toUpperCase()} export is unavailable in this browser. Try another format.`);if(onRendered)onRendered(null,null,error);if(previewWindow&&!previewWindow.closed)previewWindow.document.body.textContent='PNG preview is unavailable in this browser.';notice(error.message);return;}
         const url=URL.createObjectURL(blob);
+        if(onRendered){onRendered(url,dimensions);return;}
         if(format==='png'&&previewWindow&&!previewWindow.closed){previewWindow.location.replace(url);setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
         const a=node('a');a.href=url;const airport=selected?byId.get(selected):null;
          const fileLabel=airport?`${airport.city} Airport Non-Stop Connections`:'US Flight Connections';
@@ -681,5 +682,35 @@
   $('about-button').onclick=()=>$('about-dialog').showModal();
   document.querySelector('.dialog-close').onclick=()=>$('about-dialog').close();
   $('about-dialog').addEventListener('click',event=>{if(event.target===$('about-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
+
+  function bindFooterDialog(dialog) {
+    dialog.querySelector('[data-footer-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
+  }
+  ['footer-share-dialog','footer-embed-dialog','footer-export-dialog'].forEach(id=>bindFooterDialog($(id)));
+  const shareUrl=()=>location.href;
+  const embedSnippet=()=>{const src=location.origin+location.pathname;return '<iframe src="'+src+'" title="US Flight Connection Network" loading="lazy" style="width:100%;height:640px;border:0"></iframe>';};
+  const copyFooterText=async(value,status)=>{
+    try{await navigator.clipboard.writeText(value);status.textContent='Copied to clipboard.';}
+    catch{const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.left='-9999px';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();status.textContent=copied?'Copied to clipboard.':'Copy was unavailable. Select and copy the text manually.';}
+  };
+  $('footer-share-button').onclick=()=>{$('footer-share-url').value=shareUrl();$('footer-share-status').textContent='';$('footer-share-dialog').showModal();};
+  $('footer-copy-share').onclick=()=>copyFooterText($('footer-share-url').value,$('footer-share-status'));
+  $('footer-embed-button').onclick=()=>{$('footer-embed-code').value=embedSnippet();$('footer-embed-status').textContent='';$('footer-embed-dialog').showModal();};
+  $('footer-copy-embed').onclick=()=>copyFooterText($('footer-embed-code').value,$('footer-embed-status'));
+  $('footer-about-button').onclick=()=>$('about-dialog').showModal();
+  const footerExportDialog=$('footer-export-dialog'),footerExportPreview=$('footer-export-preview'),footerExportStatus=$('footer-export-status');
+  let footerPreviewUrl=null;
+  footerExportDialog.addEventListener('close',()=>{if(footerPreviewUrl){URL.revokeObjectURL(footerPreviewUrl);footerPreviewUrl=null;}footerExportPreview.removeAttribute('src');});
+  $('footer-export-button').onclick=()=>{
+    footerExportDialog.showModal();footerExportStatus.textContent='Preparing an export preview…';footerExportPreview.removeAttribute('src');
+    if(footerPreviewUrl){URL.revokeObjectURL(footerPreviewUrl);footerPreviewUrl=null;}
+    exportRaster('png',null,(url,dimensions,error)=>{
+      if(error){footerExportStatus.textContent=error.message;return;}
+      if(!footerExportDialog.open){URL.revokeObjectURL(url);return;}
+      footerPreviewUrl=url;footerExportPreview.src=url;footerExportPreview.dataset.width=dimensions.width;footerExportPreview.dataset.height=dimensions.height;footerExportStatus.textContent='Choose a format to download the map.';
+    });
+  };
+  footerExportDialog.querySelectorAll('[data-footer-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.footerExportFormat;footerExportDialog.close();exportRaster(format);});
   init();
 })();
