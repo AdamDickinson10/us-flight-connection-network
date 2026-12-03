@@ -147,6 +147,17 @@
     if(id) return zoomToAirportNetwork(id);
   }
 
+  function selectRoute(event,r) {
+    cancelTooltipTimer();
+    event.stopPropagation();
+    selectedRoute=r;renderPanel();
+    pinnedRoute=overlaysEnabled?r:null;
+    routeLayer.selectAll('.route').classed('hovered',false).classed('active',d=>d===selectedRoute);
+    routeLayer.selectAll('.route-hit').attr('aria-pressed',d=>selectedRoute===d?'true':'false');
+    if(overlaysEnabled)showRouteTooltip(event,r);
+    zoomToRoute(r);
+  }
+
   function renderSelection() {
     visibleRoutes=selected?adjacency.get(selected)||[]:[];
     const ids=selected?new Set([selected,...visibleRoutes.map(r=>r.source===selected?r.target:r.source)]):null;
@@ -162,8 +173,8 @@
       .on('focus',()=>{})
       .on('pointerleave',()=>{cancelTooltipTimer();routeLayer.selectAll('.route').classed('hovered',false).classed('active',d=>d===selectedRoute);if(overlaysEnabled&&!pinnedRoute)hideTooltip();})
       .attr('aria-pressed',r=>selectedRoute===r?'true':'false')
-      .on('click',(event,r)=>{cancelTooltipTimer();event.stopPropagation();selectedRoute=r;renderPanel();pinnedRoute=overlaysEnabled?r:null;routeLayer.selectAll('.route').classed('hovered',false).classed('active',d=>d===selectedRoute);routeLayer.selectAll('.route-hit').attr('aria-pressed',d=>selectedRoute===d?'true':'false');event.currentTarget.blur?.();if(overlaysEnabled)showRouteTooltip(event,r);zoomToRoute(r);})
-      .on('keydown',(event,r)=>{if(event.key==='Enter'||event.key===' '){cancelTooltipTimer();event.preventDefault();selectedRoute=r;renderPanel();pinnedRoute=overlaysEnabled?r:null;routeLayer.selectAll('.route').classed('hovered',false).classed('active',d=>d===selectedRoute);routeLayer.selectAll('.route-hit').attr('aria-pressed',d=>selectedRoute===d?'true':'false');if(overlaysEnabled)showRouteTooltip(event,r);zoomToRoute(r);}});
+      .on('click',(event,r)=>{selectRoute(event,r);event.currentTarget.blur?.();})
+      .on('keydown',(event,r)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoute(event,r);}});
     const groups=airportLayer.selectAll('g.airport').data(visibleAirports.slice().sort((a,b)=>b.passengers-a.passengers),a=>a.id).join(enter=>{
       const g=enter.append('g').attr('class','airport');
       g.append('circle').attr('class','hit').attr('fill','transparent');
@@ -222,7 +233,7 @@
     labelSelection.raise();
   }
 
-  function airportRow(a, stat, subtitle, showState=false) {
+  function airportRow(a, stat, subtitle, showState=false, route=null) {
     const button=node('button',undefined,'airport-row');
     button.append(node('span',a.iata,'iata-tag'));
     const copy=node('span',undefined,'row-copy');
@@ -230,7 +241,9 @@
     else {copy.append(node('span',a.city,'row-city'));if(subtitle)copy.append(node('span',subtitle,'row-name'));}
     button.append(copy); if(stat)button.append(node('span',stat,'row-stat'));
     button.setAttribute('aria-label',`${a.iata}, ${a.name}, ${a.city}, ${a.state}`);
+    if(route)button.setAttribute('aria-label',`${byId.get(selected).iata} to ${a.iata}, ${a.name}, ${a.city}, ${a.state}. Open route details.`);
     button.addEventListener('click',event=>{
+      if(route){selectRoute(event,route);return;}
       const zoomPlan=selectAirport(a.id);
       if(showState&&overlaysEnabled){pinnedAirport=a.id;airportTooltipFollowsMap=true;showAirportTooltip(event,a);positionAirportTooltip(a,zoomPlan?.targetTransform);}
     });
@@ -316,7 +329,7 @@
     sortedConnections.slice(0,moreCount).forEach(r=>{
       const dest=byId.get(r.source===selected?r.target:r.source);
       const value=showDailyFlights?(r.flights/periodDays).toFixed(1):compact(r.passengers);
-      list.append(airportRow(dest,value));
+      list.append(airportRow(dest,value,undefined,false,r));
     });panel.append(list);
     const statWidths=[...list.querySelectorAll('.row-stat')].map(stat=>stat.getBoundingClientRect().width);
     if(statWidths.length)passengerHeading.style.width=`${Math.max(...statWidths)}px`;
