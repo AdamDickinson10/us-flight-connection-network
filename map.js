@@ -77,7 +77,7 @@
       radius=p=>p<100_000?2.6:p<500_000?3.4:p<2_000_000?4.7:p<5_000_000?6.7:p<10_000_000?8.8:p<20_000_000?11.2:14;
       const maxRoute=d3.max(routes,r=>r.passengers)||1;
       lineWidth=p=>Math.max(.6,5.5*p/maxRoute);
-      drawMap(); updateSummary(); renderSelection(); drawLegend(); setupControls();
+      drawMap(); updateSummary(); renderSelection(); drawLegend(); setupControls(); updateCSVAvailability();
       $('export-button').disabled=false;
       if(metadata.status==='unavailable' || !airports.length) notice(metadata.message || 'BTS statistics are not available locally. The geographic atlas is ready; see the README for official download and update instructions. No sample statistics are displayed.');
       document.documentElement.dataset.ready='true';
@@ -139,9 +139,14 @@
     if(metadata.caveat) method.append(node('p',metadata.caveat));
   }
 
+  function updateCSVAvailability() {
+    const enabled=Boolean(selected||selectedRoute);
+    document.querySelectorAll('[data-csv-export]').forEach(button=>{button.disabled=!enabled;});
+  }
+
   function selectAirport(id) {
     cancelTooltipTimer();
-    selected=id;showDailyFlights=true;selectedRoute=null; moreCount=20; pinnedRoute=null;pinnedAirport=null;airportTooltipFollowsMap=false;airportTooltipSide=null;tooltipManuallyPositioned=false; if(routeLayer)routeLayer.selectAll('.route').classed('hovered',false).classed('active',false); tooltip.hidden=true;
+    selected=id;showDailyFlights=true;selectedRoute=null;updateCSVAvailability(); moreCount=20; pinnedRoute=null;pinnedAirport=null;airportTooltipFollowsMap=false;airportTooltipSide=null;tooltipManuallyPositioned=false; if(routeLayer)routeLayer.selectAll('.route').classed('hovered',false).classed('active',false); tooltip.hidden=true;
     $('airport-search').value=''; $('search-results').hidden=true;
     renderSelection();
     if(id) return zoomToAirportNetwork(id);
@@ -150,7 +155,7 @@
   function selectRoute(event,r) {
     cancelTooltipTimer();
     event.stopPropagation();
-    selectedRoute=r;renderPanel();
+    selectedRoute=r;updateCSVAvailability();renderPanel();
     pinnedRoute=overlaysEnabled?r:null;
     routeLayer.selectAll('.route').classed('hovered',false).classed('active',d=>d===selectedRoute);
     routeLayer.selectAll('.route-hit').attr('aria-pressed',d=>selectedRoute===d?'true':'false');
@@ -581,7 +586,7 @@
     };
     window.addEventListener('resize',()=>{if(!exportOptions.hidden)positionExportMenu();});
     window.addEventListener('scroll',()=>{if(!exportOptions.hidden)positionExportMenu();},true);
-    exportOptions.querySelectorAll('[data-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.exportFormat;closeExportMenu();let previewWindow=null;const isAppleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(format==='png'&&isAppleTouch){previewWindow=window.open('about:blank','_blank');if(previewWindow){previewWindow.document.title='PNG preview';previewWindow.document.body.textContent='Preparing PNG preview…';}}exportRaster(format,previewWindow);});
+    exportOptions.querySelectorAll('[data-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.exportFormat;closeExportMenu();if(format==='csv'){exportSelectedCSV();return;}if(format==='xlsx'){exportSelectedXLSX();return;}let previewWindow=null;const isAppleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(format==='png'&&isAppleTouch){previewWindow=window.open('about:blank','_blank');if(previewWindow){previewWindow.document.title='PNG preview';previewWindow.document.body.textContent='Preparing PNG preview…';}}exportRaster(format,previewWindow);});
     document.addEventListener('click',event=>{if(!event.target.closest?.('.export-menu'))closeExportMenu();});
     $('airport-search').addEventListener('input',()=>{
       const q=$('airport-search').value.trim().toLocaleLowerCase();const result=$('search-results');result.replaceChildren();result.classList.remove('search-results-scrollable');result.hidden=q.length<2;
@@ -628,6 +633,190 @@
     reset.addEventListener('click',()=>{close();$('zoom-reset').click();});
     menu.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();});
     document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))close();});
+  }
+
+  function csvCell(value) {
+    return `"${String(value??'').replace(/"/g,'""')}"`;
+  }
+  function saveCSV(rows,filename) {
+    const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    if(window.webkit?.messageHandlers?.saveExport){
+      const reader=new FileReader();
+      reader.onload=()=>window.webkit.messageHandlers.saveExport.postMessage({filename,dataURL:reader.result,openAfterSave:'true'});
+      reader.readAsDataURL(blob);
+      return;
+    }
+    const url=URL.createObjectURL(blob),link=node('a');
+    link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function exportSelectedCSV() {
+    if(!selected&&!selectedRoute)return;
+    const days=Number(metadata.period?.days)||365;
+    const periodTag=metadata.period?.start&&metadata.period?.end?metadata.period.start+'-to-'+metadata.period.end:'reporting-period';
+    const average=(flights,divisor)=>Number(flights/divisor).toFixed(1);
+    if(selectedRoute){
+      const first=selected===selectedRoute.target?selectedRoute.target:selectedRoute.source;
+      const second=first===selectedRoute.source?selectedRoute.target:selectedRoute.source;
+      const a=byId.get(first),b=byId.get(second);
+      const key=[String(selectedRoute.source),String(selectedRoute.target)].sort().join(':');
+      const carriers=carrierRoutes[key]||[];
+      const carrierCounts=carriers.map(carrier=>carrier.sourceToTargetFlights+carrier.targetToSourceFlights);
+      const airports=[a.iata+' – '+b.iata,a.name,b.name].join('\n');
+      const airport1CityState=a.city+',\n'+(stateNames[a.state]||a.state);
+      const airport2CityState=b.city+',\n'+(stateNames[b.state]||b.state);
+      const carrierNames=carriers.map(carrier=>carrierDisplayName(carrier)+' ('+carrier.code+')').join('\n');
+      const carrierDaily=carrierCounts.map(count=>average(count,days)).join('\n');
+      const carrierWeekly=carrierCounts.map(count=>average(count,days/7)).join('\n');
+      const carrierPeriodTotals=carrierCounts.map(count=>fmt.format(count)).join('\n');
+      const carrierNote=carriers.length
+        ? 'BTS carrier rows require at least 12 flights\nacross at least 3 active months;\ndisplayed counts include both directions.'
+        : 'No qualifying carrier-level records are available for this route.';
+      const headers=[
+        'Airports','Airport 1 city, state','Airport 2 city, state',
+        'Annual passengers (both directions)','Flights operated in period (both directions)',
+        'Average flights per day (both directions)','Average flights per week (both directions)',
+        'Estimated airborne time','Operating carriers',
+        'Carrier average flights per day (both directions)',
+        'Carrier flights in period (both directions)',
+        'Carrier average flights per week (both directions)','Carrier data note'
+      ];
+      const row=[
+        airports,airport1CityState,airport2CityState,
+        fmt.format(selectedRoute.passengers),fmt.format(selectedRoute.flights),average(selectedRoute.flights,days),average(selectedRoute.flights,days/7),
+        airTimeText(estimatedAirTimeMinutes(selectedRoute)),carrierNames,carrierDaily,carrierPeriodTotals,carrierWeekly,carrierNote
+      ];
+      const filename=a.iata+'-'+b.iata+'-route-connections ('+periodTag+').csv';
+      saveCSV([headers,row],filename);
+      return;
+    }
+    const airport=byId.get(selected);
+    const connections=(adjacency.get(selected)||[]).slice().sort((a,b)=>b.flights-a.flights);
+    const airportDaily=connections.reduce((total,route)=>total+route.flights,0)/days;
+    const headers=[
+      'Destination IATA','Destination airport name','Destination city','Destination state',
+      'Average flights per day (both directions)','Annual passengers (both directions)'
+    ];
+    const rows=[headers];
+    for(const route of connections){
+      const destination=byId.get(route.source===selected?route.target:route.source);
+      rows.push([
+        destination.iata,destination.name,destination.city,stateNames[destination.state]||destination.state,
+        average(route.flights,days),route.passengers
+      ]);
+    }
+    const title=airport.name+' ('+airport.iata+') — '+airport.city+', '+airport.state+' · ('+connections.length+' domestic destinations) ('+average(airportDaily,1)+' flights per day both directions)';
+    const safeTitle=title.replace(/[\/:]/g,' ').replace(/\s+/g,' ').trim();
+    saveCSV(rows,safeTitle+'.csv');
+  }
+
+  function exportSelectedXLSX() {
+    if(!selected&&!selectedRoute)return;
+    const days=Number(metadata.period?.days)||365;
+    const periodTag=metadata.period?.start&&metadata.period?.end?metadata.period.start+'-to-'+metadata.period.end:'reporting-period';
+    const average=(flights,divisor)=>Number(flights/divisor);
+    let rows=[],filename='',routeExport=Boolean(selectedRoute);
+    if(selectedRoute){
+      const first=selected===selectedRoute.target?selectedRoute.target:selectedRoute.source;
+      const second=first===selectedRoute.source?selectedRoute.target:selectedRoute.source;
+      const a=byId.get(first),b=byId.get(second);
+      const key=[String(selectedRoute.source),String(selectedRoute.target)].sort().join(':');
+      const carriers=carrierRoutes[key]||[];
+      const carrierCounts=carriers.map(carrier=>carrier.sourceToTargetFlights+carrier.targetToSourceFlights);
+      const airports=[a.name,b.name,a.iata+' – '+b.iata].join('\n');
+      const carrierNames=carriers.map(carrier=>carrierDisplayName(carrier)+' ('+carrier.code+')').join('\n');
+      const carrierDaily=carrierCounts.map(count=>average(count,days).toFixed(1)).join('\n');
+      const carrierWeekly=carrierCounts.map(count=>average(count,days/7).toFixed(1)).join('\n');
+      const carrierPeriodTotals=carrierCounts.map(count=>fmt.format(count)).join('\n');
+      const carrierNote=carriers.length
+        ? 'BTS carrier rows require at least 12 flights across at least 3 active months;\ndisplayed counts include both directions.'
+        : 'No qualifying carrier-level records are available for this route.';
+      rows=[
+        ['Airports','Airport 1 city, state','Airport 2 city, state','Annual passengers\n(both directions)','Flights operated in period (both directions)','Average flights per day (both directions)','Average flights per week (both directions)','Estimated airborne time','Operating carriers','Carrier average flights per day (both directions)','Carrier flights in period (both directions)','Carrier average flights per week (both directions)','Carrier data note'],
+        [airports,a.city+',\n'+(stateNames[a.state]||a.state),b.city+',\n'+(stateNames[b.state]||b.state),selectedRoute.passengers,selectedRoute.flights,average(selectedRoute.flights,days),average(selectedRoute.flights,days/7),airTimeText(estimatedAirTimeMinutes(selectedRoute)),carrierNames,carrierDaily,carrierPeriodTotals,carrierWeekly,carrierNote]
+      ];
+      filename=a.iata+'-'+b.iata+'-route-connections ('+periodTag+').xlsx';
+    } else {
+      const airport=byId.get(selected),connections=(adjacency.get(selected)||[]).slice().sort((a,b)=>b.flights-a.flights);
+      const totalDaily=connections.reduce((total,route)=>total+route.flights,0)/days;
+      rows=[['Destination IATA','Destination airport name','Destination city','Destination state','Average flights per day (both directions)','Annual passengers (both directions)']];
+      for(const route of connections){
+        const destination=byId.get(route.source===selected?route.target:route.source);
+        rows.push([destination.iata,destination.name,destination.city,stateNames[destination.state]||destination.state,average(route.flights,days),route.passengers]);
+      }
+      const title=airport.name+' ('+airport.iata+') — '+airport.city+', '+airport.state+' · ('+connections.length+' domestic destinations) ('+totalDaily.toFixed(1)+' flights per day both directions)';
+      filename=title.replace(/[\/:]/g,' ').replace(/\s+/g,' ').trim()+'.xlsx';
+    }
+    if(routeExport){
+      rows[0][3]='Annual passengers\n(both directions)';
+      rows[0][4]='Flights operated in period\n(both directions)';
+      rows[0][5]='Average flights per day\n(both directions)';
+      rows[0][6]='Average flights per week\n(both directions)';
+      rows[0][9]='Carrier average flights per day\n(both directions)';
+      rows[0][10]='Carrier flights in period\n(both directions)';
+      rows[0][11]='Carrier average flights per week\n(both directions)';
+    }
+    const xmlEscape=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+    const colName=index=>{let name='';while(index){const rem=(index-1)%26;name=String.fromCharCode(65+rem)+name;index=Math.floor((index-1)/26);}return name;};
+    const sheetRows=rows.map((row,rowIndex)=>{
+      const cells=row.map((value,columnIndex)=>{
+        const ref=colName(columnIndex+1)+(rowIndex+1),isHeader=rowIndex===0;
+        let style=isHeader?1:0;
+        if(!isHeader){
+          if(routeExport){
+            if([3,4].includes(columnIndex))style=4;
+            else if([5,6].includes(columnIndex))style=5;
+            else if([9,10,11].includes(columnIndex))style=3;
+            else if(columnIndex===0)style=2;
+            else if([1,2,8,12].includes(columnIndex))style=6;
+            else if(columnIndex===7)style=3;
+          } else if(columnIndex===4)style=5;
+          else if(columnIndex===5)style=4;
+          else if(columnIndex===0)style=2;
+          else style=6;
+        }
+        if(typeof value==='number'&&Number.isFinite(value))return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+        const text=xmlEscape(value).replace(/\r\n|\r|\n/g,'&#10;');
+        return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${text}</t></is></c>`;
+      }).join('');
+      const height=isNaN(rowIndex)||rowIndex===0?42:(routeExport?Math.max(72,Math.max(...row.map(value=>String(value??'').split('\n').length))*18):24);
+      return `<row r="${rowIndex+1}" ht="${height}" customHeight="1">${cells}</row>`;
+    }).join('');
+    const widthCaps=routeExport?[53,26,26,23,31,28,30,25,27,35,30,37,50]:[18,44,26,24,36,34];
+    const widths=rows[0].map((_,columnIndex)=>{
+      const longest=rows.reduce((max,row)=>Math.max(max,...String(row[columnIndex]??'').split(/\r?\n/).map(line=>line.length)),0);
+      return Math.min(widthCaps[columnIndex],Math.max(12,Math.ceil(longest*1.1+2)));
+    });
+    const cols=widths.map((width,index)=>`<col min="${index+1}" max="${index+1}" width="${width}" customWidth="1"/>`).join('');
+    const lastColumn=colName(rows[0].length),lastRow=rows.length;
+    const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastColumn}${lastRow}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="85" zoomScaleNormal="85"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>`;
+    const files={
+      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+      '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Connections" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      'xl/styles.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFBFC2C2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFAAAAAA"/></left><right style="thin"><color rgb="FFAAAAAA"/></right><top style="thin"><color rgb="FFAAAAAA"/></top><bottom style="thin"><color rgb="FFAAAAAA"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" applyAlignment="1" xfId="0"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1" xfId="0"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1" xfId="0"><alignment horizontal="center" vertical="center"/></xf></cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml':sheet
+    };
+    const encoder=new TextEncoder(),crcTable=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0;});
+    const crc32=data=>{let crc=0xffffffff;for(const byte of data)crc=crcTable[(crc^byte)&255]^(crc>>>8);return (crc^0xffffffff)>>>0;};
+    const joinBytes=parts=>{const output=new Uint8Array(parts.reduce((sum,part)=>sum+part.length,0));let offset=0;for(const part of parts){output.set(part,offset);offset+=part.length;}return output;};
+    const header=(values,length)=>{const bytes=new Uint8Array(length),view=new DataView(bytes.buffer);values.forEach(([offset,value,size])=>size===2?view.setUint16(offset,value,true):view.setUint32(offset,value,true));return bytes;};
+    const local=[],central=[];let offset=0;
+    for(const [path,content] of Object.entries(files)){
+      const name=encoder.encode(path),data=encoder.encode(content),crc=crc32(data);
+      const localHeader=joinBytes([header([[0,0x04034b50,4],[4,20,2],[6,0,2],[8,0,2],[10,0,2],[12,0,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,name.length,2],[28,0,2]],30),name,data]);
+      const centralHeader=joinBytes([header([[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0,2],[10,0,2],[12,0,2],[14,0,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,name.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,offset,4]],46),name]);
+      local.push(localHeader);central.push(centralHeader);offset+=localHeader.length;
+    }
+    const centralBytes=joinBytes(central),localBytes=joinBytes(local);
+    const end=header([[0,0x06054b50,4],[4,0,2],[6,0,2],[8,central.length,2],[10,central.length,2],[12,centralBytes.length,4],[16,localBytes.length,4],[20,0,2]],22);
+    const blob=new Blob([localBytes,centralBytes,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(window.webkit?.messageHandlers?.saveExport){
+      const reader=new FileReader();reader.onload=()=>window.webkit.messageHandlers.saveExport.postMessage({filename,dataURL:reader.result,openAfterSave:'true'});reader.readAsDataURL(blob);return;
+    }
+    const url=URL.createObjectURL(blob),link=node('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
   function exportRaster(format,previewWindow=null,onRendered=null) {
@@ -679,7 +868,6 @@
     image.src=svgUrl;
   }
 
-  $('about-button').onclick=()=>$('about-dialog').showModal();
   document.querySelector('.dialog-close').onclick=()=>$('about-dialog').close();
   $('about-dialog').addEventListener('click',event=>{if(event.target===$('about-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
 
@@ -711,6 +899,6 @@
       footerPreviewUrl=url;footerExportPreview.src=url;footerExportPreview.dataset.width=dimensions.width;footerExportPreview.dataset.height=dimensions.height;footerExportStatus.textContent='Choose a format to download the map.';
     });
   };
-  footerExportDialog.querySelectorAll('[data-footer-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.footerExportFormat;footerExportDialog.close();exportRaster(format);});
+  footerExportDialog.querySelectorAll('[data-footer-export-format]').forEach(button=>button.onclick=()=>{const format=button.dataset.footerExportFormat;footerExportDialog.close();if(format==='csv'){exportSelectedCSV();return;}if(format==='xlsx'){exportSelectedXLSX();return;}exportRaster(format);});
   init();
 })();
